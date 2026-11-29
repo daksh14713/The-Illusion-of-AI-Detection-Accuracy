@@ -7,8 +7,15 @@ Full reproduction for:
 Generates per-essay scores, aggregate statistics, CSV tables, and five figures.
 Run from the repository root with: python code/run_experiment.py
 """
+import hashlib
+import io
+import json
 import math
 import os
+import platform
+import urllib.request
+from datetime import datetime, timezone
+from importlib.metadata import version
 
 import matplotlib
 matplotlib.use("Agg")
@@ -20,6 +27,7 @@ from scipy.stats import fisher_exact, mannwhitneyu, spearmanr
 from sklearn.metrics import roc_auc_score
 from statsmodels.stats.proportion import proportion_confint
 from transformers import AutoModelForCausalLM, AutoModelForSequenceClassification, AutoTokenizer
+from detector_labels import get_ai_idx
 
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 print(f"Running on: {DEVICE}")
@@ -29,7 +37,12 @@ os.makedirs("figures", exist_ok=True)
 # 1. Load the public Liang stimuli.
 print("\n[1/6] Loading Liang stimuli via parquet...")
 BASE = "https://huggingface.co/datasets/WxWx/ChatGPT-Detector-Bias/resolve/refs%2Fconvert%2Fparquet/default/train"
-df_full = pd.read_parquet(f"{BASE}/0000.parquet")
+DATA_URL = f"{BASE}/0000.parquet"
+with urllib.request.urlopen(DATA_URL, timeout=180) as response:
+    dataset_bytes = response.read()
+dataset_downloaded_utc = datetime.now(timezone.utc).isoformat()
+dataset_sha256 = hashlib.sha256(dataset_bytes).hexdigest()
+df_full = pd.read_parquet(io.BytesIO(dataset_bytes))
 KEEP = ["TOEFL_real_91", "TOEFL_gpt4polished_91", "CollegeEssay_real_70"]
 df = df_full[df_full["domain"].isin(KEEP)].dropna(subset=["text"]).reset_index(drop=True)
 expected_counts = {"TOEFL_real_91": 91, "TOEFL_gpt4polished_91": 91, "CollegeEssay_real_70": 70}
@@ -46,21 +59,20 @@ DETECTORS = {
     "openai_roberta": "openai-community/roberta-base-openai-detector",
 }
 
-def get_ai_idx(id2label):
-    for i, label in id2label.items():
-        if label.lower() in ("ai", "fake", "chatgpt", "generated"):
-            return int(i)
-    if any("label_0" in label.lower() for label in id2label.values()):
-        return 0
-    raise ValueError(f"Unknown labels: {id2label}")
-
 print("\n[2/6] Scoring with four detectors...")
+model_provenance = {}
 for tag, model_id in DETECTORS.items():
     print(f"     {tag}: {model_id}")
     tokenizer = AutoTokenizer.from_pretrained(model_id)
     model = AutoModelForSequenceClassification.from_pretrained(model_id).to(DEVICE).eval()
     ai_idx = get_ai_idx(model.config.id2label)
     print(f"       id2label={model.config.id2label} -> ai_idx={ai_idx}")
+    model_provenance[tag] = {
+        "model_id": model_id,
+        "revision": getattr(model.config, "_commit_hash", None),
+        "id2label": model.config.id2label,
+        "ai_index": ai_idx,
+    }
     probabilities = []
     with torch.no_grad():
         for text in df["text"]:
@@ -305,4 +317,40 @@ plt.tight_layout()
 plt.savefig("figures/fig5_correlations.png", dpi=300, bbox_inches="tight")
 plt.close()
 
-print("\nDone. Files written to results/ and figures/")
+os.makedirs("data", exist_ok=True)
+with open("data/data_manifest.json", "w", encoding="utf-8") as manifest_file:
+    json.dump(
+        {
+            "source_url": DATA_URL,
+            "sha256": dataset_sha256,
+            "downloaded_utc": dataset_downloaded_utc,
+            "rows_used": len(df),
+            "split_counts": {str(k): int(v) for k, v in counts.items()},
+        },
+        manifest_file,
+        indent=2,
+    )
+    manifest_file.write("\n")
+
+packages = [
+    "transformers", "datasets", "torch", "scipy", "scikit-learn", "pandas",
+    "numpy", "statsmodels", "matplotlib", "pyarrow", "huggingface-hub",
+]
+with open("results/run_metadata.json", "w", encoding="utf-8") as metadata_file:
+    json.dump(
+        {
+            "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+            "python": platform.python_version(),
+            "device": DEVICE,
+            "threshold": 0.5,
+            "max_tokens": 512,
+            "bootstrap_auc": {"resamples": 1000, "seed": 42},
+            "package_versions": {package: version(package) for package in packages},
+            "models": model_provenance,
+        },
+        metadata_file,
+        indent=2,
+    )
+    metadata_file.write("\n")
+print("Provenance written to data/data_manifest.json and results/run_metadata.json")
+print("Done. Files written to results/, figures/, and data/.")
