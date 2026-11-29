@@ -27,7 +27,7 @@ from scipy.stats import fisher_exact, mannwhitneyu, spearmanr
 from sklearn.metrics import roc_auc_score
 from statsmodels.stats.proportion import proportion_confint
 from transformers import AutoModelForCausalLM, AutoModelForSequenceClassification, AutoTokenizer
-from detector_labels import get_ai_idx
+from detector_labels import get_ai_idx_for_model, VERIFIED_MODEL_REVISIONS
 
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 print(f"Running on: {DEVICE}")
@@ -63,9 +63,13 @@ print("\n[2/6] Scoring with four detectors...")
 model_provenance = {}
 for tag, model_id in DETECTORS.items():
     print(f"     {tag}: {model_id}")
-    tokenizer = AutoTokenizer.from_pretrained(model_id)
-    model = AutoModelForSequenceClassification.from_pretrained(model_id).to(DEVICE).eval()
-    ai_idx = get_ai_idx(model.config.id2label)
+    revision = VERIFIED_MODEL_REVISIONS.get(model_id)
+    load_options = {"revision": revision} if revision else {}
+    tokenizer = AutoTokenizer.from_pretrained(model_id, **load_options)
+    model = AutoModelForSequenceClassification.from_pretrained(
+        model_id, **load_options
+    ).to(DEVICE).eval()
+    ai_idx = get_ai_idx_for_model(model_id, model.config.id2label)
     print(f"       id2label={model.config.id2label} -> ai_idx={ai_idx}")
     model_provenance[tag] = {
         "model_id": model_id,

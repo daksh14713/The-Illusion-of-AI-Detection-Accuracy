@@ -31,6 +31,7 @@ Values with Wilson confidence intervals are in [`results/summary.csv`](results/s
 ## Repository contents
 
 - `code/run_experiment.py` — pipeline to fetch the public stimuli, score essays, calculate statistics, and generate figures/results.
+- `code/detector_labels.py` — label-name inference and the cited, revision-pinned CoAI AI-class mapping.
 - `results/summary.csv`, `results/roc_auc_with_ci.csv`, `results/perplexity_correlations.csv` — aggregate values supplied with the project.
 - `data/data_manifest.json`, `results/run_metadata.json` — generated data checksum, model revisions/class labels, and runtime/package versions from a completed run.
 - `requirements.txt`, `LICENSE`, `CITATION.cff` — dependencies, license, and citation metadata.
@@ -59,7 +60,7 @@ huggingface-cli login  # only if access to the gated CoAI checkpoint requires it
 python code/run_experiment.py
 ```
 
-The script writes per-essay scores, summary/AUC/correlation/sensitivity/probe CSV files, and five PNG figures under `results/` and `figures/`. After successful completion, it also records the exact downloaded parquet SHA-256, model checkpoint revisions and label mappings, and runtime/package versions in `data/data_manifest.json` and `results/run_metadata.json`. A model whose labels do not identify exactly one AI class causes the run to stop rather than guessing; verify that checkpoint's model card and document its mapping before proceeding. Run the lightweight label-mapping tests with `python -m unittest discover -s tests`.
+The script writes per-essay scores, summary/AUC/correlation/sensitivity/probe CSV files, and five PNG figures under `results/` and `figures/`. After successful completion, it also records the exact downloaded parquet SHA-256, model checkpoint revisions and label mappings, and runtime/package versions in `data/data_manifest.json` and `results/run_metadata.json`. CoAI uses AI index 1 as shown in its model-card example and is pinned to the cited checkpoint revision in `code/detector_labels.py`; its gated weights may require Hugging Face authentication. For other models, a label set that does not identify exactly one AI class causes the run to stop rather than guessing. Run the lightweight label-mapping tests with `python -m unittest discover -s tests`.
 
 The supplied aggregate CSVs have not yet been regenerated from this pipeline. Do not treat generated outputs as verified until a complete run has finished and the new summary has been compared with the supplied values. `requirements.txt` currently specifies minimum versions; it is not a tested lock file.
 
