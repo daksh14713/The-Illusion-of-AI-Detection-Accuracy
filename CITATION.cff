@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "If you use this code or data, please cite the associated manuscript."
+authors:
+  - family-names: "Prabhakar"
+    given-names: "Daksh"
+    affiliation: "Vistula University"
+title: "Detecting Style, Not Authorship: Detector-Specific Failure Modes in Open-Source AI-Text Classifiers — An Adapted Replication of Liang et al. (2023)"
+version: "1.0.0"
+date-released: "2026-11-28"
+license: MIT
+repository-code: "https://github.com/daksh14713/accuracy-illusion"

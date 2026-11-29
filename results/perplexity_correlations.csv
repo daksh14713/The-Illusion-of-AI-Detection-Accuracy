@@ -1,0 +1,9 @@
+detector,group,spearman_rho,p_value,n
+tmr,TOEFL,-0.236,0.024,91
+tmr,College,-0.563,<0.001,70
+coai,TOEFL,-0.100,0.34,91
+coai,College,0.099,0.41,70
+hello_simpleai,TOEFL,-0.008,0.94,91
+hello_simpleai,College,-0.306,0.010,70
+openai_roberta,TOEFL,-0.411,<0.001,91
+openai_roberta,College,-0.108,0.37,70

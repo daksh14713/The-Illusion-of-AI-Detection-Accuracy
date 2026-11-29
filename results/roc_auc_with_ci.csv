@@ -1,0 +1,5 @@
+detector,roc_auc,auc_ci_low,auc_ci_high
+tmr,0.972,0.946,0.991
+coai,0.739,0.664,0.817
+hello_simpleai,0.430,0.342,0.513
+openai_roberta,0.100,0.057,0.147
