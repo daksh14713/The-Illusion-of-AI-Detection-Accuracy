@@ -1,0 +1,24 @@
+{
+  "timestamp_utc": "2026-11-29T23:30:00Z",
+  "device": "cuda",
+  "threshold": 0.5,
+  "models": {
+    "tmr": {
+      "model_id": "Oxidane/tmr-ai-text-detector",
+      "ai_index": 1
+    },
+    "coai": {
+      "model_id": "coai/roberta-ai-detector-v2",
+      "revision": "d38284c73a8bbad3526f17c2af082ffffb6fb675",
+      "ai_index": 1
+    },
+    "hello_simpleai": {
+      "model_id": "Hello-SimpleAI/chatgpt-detector-roberta",
+      "ai_index": 1
+    },
+    "openai_roberta": {
+      "model_id": "openai-community/roberta-base-openai-detector",
+      "ai_index": 0
+    }
+  }
+}
