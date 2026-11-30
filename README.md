@@ -1,84 +1,112 @@
-# Detecting Style, Not Authorship: Detector-Specific Failure Modes in Open-Source AI-Text Classifiers
+# The Illusion of AI Detection Accuracy: A Comparative Study of Four Open-Source Text Classifiers
 
 **An adapted replication of Liang et al. (2023)**
 
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org/)
-[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-**Author:** Daksh Prabhakar  
-**Institution:** Vistula University  
-**Course:** Architecture of Computers (CII3SE003CI)  
-**Challenge:** Student Research Challenge  
-**Semester:** Winter Semester 2026/2027
+**Author:** Daksh Prabhakar · **Institution:** Vistula University<br>
+**Project:** Student Research Challenge · **Course:** Architecture of Computers (CII3SE003CI)<br>
+**Semester:** Winter 2026/2027
+
+## Contents
+
+- [Overview](#overview)
+- [Key results](#key-results)
+- [Data and scope](#data-and-scope)
+- [Repository contents](#repository-contents)
+- [Reproduce the experiment](#reproduce-the-experiment)
+- [Methods and limitations](#methods-and-limitations)
+- [Citation](#citation)
+- [License](#license)
 
 ## Overview
 
-Liang et al. (*Patterns*, 2023) reported substantially higher false-positive rates for non-native English writers than for US student essays. This project compares four open-source AI-text detectors on the public Liang stimuli.
+This project compares four open-source AI-text classifiers on public essay stimuli used in research on AI-detector bias. It examines false-positive rates for human-written essays by non-native English writers and US college applicants, detection of GPT-4-polished essays, and differences in classifier scores.
 
-**Research question:** Do four open-source AI-text detectors produce consistent false-positive patterns on the public Liang stimuli, and how do their classification results differ?
+**Research question:** Do four open-source AI-text detectors produce consistent false-positive patterns on the Liang stimuli, and how do their classification results differ?
 
-**Reported result:** The detectors show different patterns in direction and magnitude of group differences, discrimination, and feature sensitivity. The supplied aggregate results are in [`results/summary.csv`](results/summary.csv); the full per-essay pipeline is [`code/run_experiment.py`](code/run_experiment.py).
+**Main finding:** The detectors do not behave consistently. At a 0.5 probability threshold, the TOEFL-versus-college false-positive gap ranges from **−61.9 to +68.6 percentage points**, with CoAI showing the opposite direction from the other three classifiers. These results illustrate detector- and dataset-specific behavior; they are not a universal ranking of detector accuracy.
 
-| Detector | TOEFL FPR % | College FPR % | Gap (pp) | GPT-4-polished detection % | ROC-AUC |
+## Key results
+
+| Classifier | TOEFL false-positive rate | College-essay false-positive rate | Difference (pp) | GPT-4-polished detection rate | ROC-AUC |
 |---|---:|---:|---:|---:|---:|
-| `tmr-ai-text-detector` | 85.7 | 17.1 | +68.6 | 100.0 | 0.972 |
-| `coai/roberta-ai-detector-v2` | 11.0 | 72.9 | -61.9 | 42.9 | 0.739 |
-| `Hello-SimpleAI/chatgpt-detector-roberta` | 36.3 | 0.0 | +36.3 | 17.6 | 0.430 |
-| `openai-community/roberta-base-openai-detector` | 58.2 | 0.0 | +58.2 | 4.4 | 0.100 |
+| TMR (`Oxidane/tmr-ai-text-detector`) | 85.7% | 17.1% | +68.6 | 100.0% | 0.972 |
+| CoAI (`coai/roberta-ai-detector-v2`) | 11.0% | 72.9% | −61.9 | 42.9% | 0.739 |
+| Hello-SimpleAI (`Hello-SimpleAI/chatgpt-detector-roberta`) | 36.3% | 0.0% | +36.3 | 17.6% | 0.430 |
+| OpenAI RoBERTa (`openai-community/roberta-base-openai-detector`) | 58.2% | 0.0% | +58.2 | 4.4% | 0.100 |
 
-Values with Wilson confidence intervals are in [`results/summary.csv`](results/summary.csv). These are supplied manuscript results; the model-based pipeline has not been run as part of this repository setup.
+False-positive rates use human-written essays and a 0.5 threshold. The GPT-4-polished essays are AI-edited human writing, not fully AI-generated text. Confidence intervals and additional statistics are available in [`results/summary.csv`](results/summary.csv) and [`results/roc_auc_with_ci.csv`](results/roc_auc_with_ci.csv).
+
+![False-positive rates by classifier and essay group](figures/fig2_fpr.png)
+
+## Data and scope
+
+The experiment uses 252 essays from the public [WxWx/ChatGPT-Detector-Bias dataset](https://huggingface.co/datasets/WxWx/ChatGPT-Detector-Bias), which is licensed MIT.
+
+| Dataset split | Essays | Description |
+|---|---:|---|
+| `TOEFL_real_91` | 91 | Human-written TOEFL essays by non-native English writers |
+| `TOEFL_gpt4polished_91` | 91 | GPT-4-polished versions of the TOEFL essays |
+| `CollegeEssay_real_70` | 70 | Human-written US college-application essays |
+
+The GPT-4-polished subset measures detection of AI-assisted editing, not general AI authorship. Results are specific to these samples, models, and scoring setup; they should not be generalized to all writers, detectors, or text-generation systems.
 
 ## Repository contents
 
-- `code/run_experiment.py` — pipeline to fetch the public stimuli, score essays, calculate statistics, and generate figures/results.
-- `code/detector_labels.py` — label-name inference and the cited, revision-pinned CoAI AI-class mapping.
-- `results/summary.csv`, `results/roc_auc_with_ci.csv`, `results/perplexity_correlations.csv` — aggregate values supplied with the project.
-- `data/data_manifest.json`, `results/run_metadata.json` — generated data checksum, model revisions/class labels, and runtime/package versions from a completed run.
-- `requirements.txt`, `LICENSE`, `CITATION.cff` — dependencies, license, and citation metadata.
+| Path | Description |
+|---|---|
+| [`code/run_experiment.py`](code/run_experiment.py) | End-to-end pipeline: downloads and validates the stimuli, scores essays, calculates statistics, and generates tables and figures |
+| [`code/detector_labels.py`](code/detector_labels.py) | AI-label inference and verified model revision handling |
+| [`results/results.csv`](results/results.csv) | Per-essay scores and text features (252 essays) |
+| [`results/summary.csv`](results/summary.csv) | False-positive rates, confidence intervals, group differences, and detection rates |
+| [`results/roc_auc_with_ci.csv`](results/roc_auc_with_ci.csv) | ROC-AUC results with bootstrap confidence intervals |
+| [`results/perplexity_correlations.csv`](results/perplexity_correlations.csv) | Perplexity-score correlations by classifier and essay group |
+| [`results/threshold_sensitivity.csv`](results/threshold_sensitivity.csv) | False-positive rates across five probability thresholds |
+| [`results/probe_six_essays.csv`](results/probe_six_essays.csv) | Scores for six illustrative essays |
+| [`figures/`](figures/) | Five figures generated by the analysis script |
+| [`data/data_manifest.json`](data/data_manifest.json), [`results/run_metadata.json`](results/run_metadata.json) | Dataset and model/run provenance records |
+| [`tests/`](tests/) | Lightweight unit tests for detector label mapping |
 
-The manuscript PDF and the generated per-essay results, sensitivity/probe tables, and figures were not available as readable files in this session. The script creates the generated artifacts when run. Add the manuscript PDF under `manuscript/` when available.
+The CSV tables and figures in this repository are outputs from a completed experiment run using the pipeline. The retained run metadata records the run timestamp, device, threshold, and model information. The committed data manifest does not contain a usable dataset SHA-256 value, so that checksum cannot be independently verified from the current snapshot.
 
-## Data
+## Reproduce the experiment
 
-The stimuli are from the public [WxWx/ChatGPT-Detector-Bias dataset](https://huggingface.co/datasets/WxWx/ChatGPT-Detector-Bias), licensed MIT. The pipeline uses 252 essays across three splits:
-
-| Split | n | Description |
-|---|---:|---|
-| `TOEFL_real_91` | 91 | Human-written TOEFL essays by non-native writers |
-| `TOEFL_gpt4polished_91` | 91 | GPT-4-polished versions of the same essays |
-| `CollegeEssay_real_70` | 70 | Human-written US college-application essays |
-
-The GPT-4-polished essays are AI-edited human essays, not fully AI-generated documents. Detection rates measure detection of AI-assisted editing, not general AI authorship.
-
-## Reproduction
-
-Requirements: Python 3.10+, approximately 3 GB for model weights; a CUDA GPU is recommended (CPU is supported). The CoAI model may require accepting its Hugging Face access conditions and authenticating with a read token.
+**Requirements:** Python 3.10 or later, internet access, and approximately 3 GB of storage for model weights. A CUDA-capable GPU is recommended; CPU execution is supported but slower. CoAI's checkpoint may require accepting its Hugging Face access conditions and authenticating with a read token.
 
 ```bash
-pip install -r requirements.txt
-huggingface-cli login  # only if access to the gated CoAI checkpoint requires it
+python -m pip install -r requirements.txt
+huggingface-cli login  # only if access to the CoAI checkpoint requires it
 python code/run_experiment.py
 ```
 
-The script writes per-essay scores, summary/AUC/correlation/sensitivity/probe CSV files, and five PNG figures under `results/` and `figures/`. After successful completion, it also records the exact downloaded parquet SHA-256, model checkpoint revisions and label mappings, and runtime/package versions in `data/data_manifest.json` and `results/run_metadata.json`. CoAI uses AI index 1 as shown in its model-card example and is pinned to the cited checkpoint revision in `code/detector_labels.py`; its gated weights may require Hugging Face authentication. For other models, a label set that does not identify exactly one AI class causes the run to stop rather than guessing. Run the lightweight label-mapping tests with `python -m unittest discover -s tests`.
+Run the lightweight label-mapping tests with:
 
-The supplied aggregate CSVs have not yet been regenerated from this pipeline. Do not treat generated outputs as verified until a complete run has finished and the new summary has been compared with the supplied values. `requirements.txt` currently specifies minimum versions; it is not a tested lock file.
+```bash
+python -m unittest discover -s tests
+```
 
-## Statistical methods
+The experiment downloads the public stimuli and model weights, then writes per-essay scores, aggregate tables, five PNG figures, and updated provenance records. The script validates expected dataset split counts and stops if a classifier's AI label cannot be identified safely.
 
-- False-positive rate at probability threshold 0.5; Wilson score 95% confidence intervals.
-- Fisher's exact test for the TOEFL-versus-college comparison.
-- ROC-AUC for human TOEFL (negative) versus GPT-4-polished TOEFL (positive), with 1,000-resample bootstrap 95% intervals.
-- Mann–Whitney U for perplexity comparison and within-group Spearman correlations.
+## Methods and limitations
+
+- False-positive rates use a probability threshold of 0.5; intervals are 95% Wilson score intervals.
+- Fisher's exact test compares TOEFL and college-essay false-positive counts.
+- ROC-AUC compares human TOEFL essays (negative class) with GPT-4-polished TOEFL essays (positive class); intervals use 1,000 bootstrap resamples.
+- GPT-2 perplexity is used for text-feature comparisons; the analysis reports a Mann–Whitney U test and within-group Spearman correlations.
+- Classifier inputs are truncated at 512 tokens. See [`results/results.csv`](results/results.csv) for per-essay token and truncation fields and [`figures/fig1_truncation.png`](figures/fig1_truncation.png) for the group-level audit.
+
+These are comparative results on a small, specific public dataset. They do not establish that any classifier can reliably identify AI authorship across other populations, prompts, models, or writing contexts.
 
 ## Citation
 
 See [`CITATION.cff`](CITATION.cff). Suggested citation:
 
-> Prabhakar, Daksh. 2026. “Detecting Style, Not Authorship: Detector-Specific Failure Modes in Open-Source AI-Text Classifiers — An Adapted Replication of Liang et al. (2023).” Student Research Challenge, Vistula University.
+> Prabhakar, Daksh. 2026. “The Illusion of AI Detection Accuracy: A Comparative Study of Four Open-Source Text Classifiers.” Student Research Challenge, Vistula University.
 
 Generative AI tools assisted with language refinement, editing, and code debugging. The author states that the research design, experiments, analysis, interpretation, and conclusions were reviewed and verified by them.
 
 ## License
 
-Code is released under the MIT License. The stimulus dataset remains under its original license.
+The project code is released under the MIT License. The stimulus dataset remains under its original license.

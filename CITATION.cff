@@ -4,7 +4,7 @@ authors:
   - family-names: "Prabhakar"
     given-names: "Daksh"
     affiliation: "Vistula University"
-title: "Detecting Style, Not Authorship: Detector-Specific Failure Modes in Open-Source AI-Text Classifiers — An Adapted Replication of Liang et al. (2023)"
+title: "The Illusion of AI Detection Accuracy: A Comparative Study of Four Open-Source Text Classifiers"
 version: "1.0.0"
 date-released: "2026-11-28"
 license: MIT
