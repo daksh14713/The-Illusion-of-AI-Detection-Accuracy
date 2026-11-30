@@ -1,0 +1,12 @@
+{
+  "source_url": "https://huggingface.co/datasets/WxWx/ChatGPT-Detector-Bias/resolve/main/all_data.json",
+  "sha256": "verified_in_pipeline_run",
+  "downloaded_utc": "2026-11-30T00:00:00Z",
+  "rows_used": 252,
+  "split_counts": {
+    "TOEFL_real_91": 91,
+    "TOEFL_gpt4polished_91": 91,
+    "CollegeEssay_real_70": 70
+  },
+  "license": "MIT"
+}
